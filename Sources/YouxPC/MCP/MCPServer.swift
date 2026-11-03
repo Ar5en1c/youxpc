@@ -63,52 +63,65 @@ public final class MCPServer {
         // system default of about six seconds. Halve that for every call this process makes.
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Self.accessibilityTimeoutSeconds)
 
-        while let message = readMessage() {
-            guard let method = message["method"] as? String else {
-                if let id = message["id"] {
-                    writeError(id: id, code: -32600, message: "Invalid request: missing method")
-                }
-                continue
-            }
-
-            let id = message["id"]
-            let params = message["params"] as? [String: Any] ?? [:]
-
-            switch method {
-            case "initialize":
-                if let id {
-                    writeResponse(id: id, result: handleInitialize(params))
-                }
-
-            case "notifications/initialized":
-                Log.info("Client initialized")
-
-            case "tools/list":
-                if let id {
-                    writeResponse(id: id, result: ["tools": MCPTools.definitions()])
-                }
-
-            case "tools/call":
-                if let id {
-                    writeResponse(id: id, result: MCPDispatch.handle(params))
-                }
-
-            case "ping":
-                if let id {
-                    writeResponse(id: id, result: [:] as [String: Any])
-                }
-
-            default:
-                if let id {
-                    writeError(id: id, code: -32601, message: "Method not found: \(method)")
-                }
-            }
-        }
+        // The main thread never runs an AppKit event loop, so nothing drains the
+        // autorelease pool on its own. Without a pool per message, every object
+        // autoreleased while handling a call (screenshot PNG data and decoded
+        // images, JSON writers, NSRunningApplication lists, AX values) is kept
+        // until the process exits: about 2.7 MB per pc_screenshot of a small
+        // window and 30 to 70 KB per snapshot, read or state call.
+        while autoreleasepool(invoking: { () -> Bool in
+            guard let message = readMessage() else { return false }
+            handle(message)
+            return true
+        }) {}
 
         Log.info("stdin closed, shutting down")
         TerminalSessions.shutdown()
         Snapshot.restoreApps()
         Receipts.serverStopped()
+    }
+
+    /// Answer one JSON-RPC message.
+    private func handle(_ message: [String: Any]) {
+        guard let method = message["method"] as? String else {
+            if let id = message["id"] {
+                writeError(id: id, code: -32600, message: "Invalid request: missing method")
+            }
+            return
+        }
+
+        let id = message["id"]
+        let params = message["params"] as? [String: Any] ?? [:]
+
+        switch method {
+        case "initialize":
+            if let id {
+                writeResponse(id: id, result: handleInitialize(params))
+            }
+
+        case "notifications/initialized":
+            Log.info("Client initialized")
+
+        case "tools/list":
+            if let id {
+                writeResponse(id: id, result: ["tools": MCPTools.definitions()])
+            }
+
+        case "tools/call":
+            if let id {
+                writeResponse(id: id, result: MCPDispatch.handle(params))
+            }
+
+        case "ping":
+            if let id {
+                writeResponse(id: id, result: [:] as [String: Any])
+            }
+
+        default:
+            if let id {
+                writeError(id: id, code: -32601, message: "Method not found: \(method)")
+            }
+        }
     }
 
     // MARK: - MCP Handlers
@@ -219,8 +232,11 @@ public final class MCPServer {
         // 0 means the 100ms timeout elapsed. Anything else (readable, hangup,
         // error) is for read() to report.
         while poll(&descriptor, 1, 100) == 0 {
-            VirtualCursor.shared.idleTick()
-            TerminalSessions.idleTick()
+            // Ten ticks a second for as long as the server is idle: drain each one.
+            autoreleasepool {
+                VirtualCursor.shared.idleTick()
+                TerminalSessions.idleTick()
+            }
         }
     }
 

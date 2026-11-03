@@ -72,6 +72,10 @@ public enum Snapshot {
 
     private static let maxNodes = 6000
     private static let maxKnownElements = 5000
+    /// Role, name and row combinations remembered for stable ids. Every new
+    /// name on screen (a changing label, a row heading) adds one, so a long
+    /// session on a busy page would otherwise grow this without end.
+    private static let maxKnownFingerprints = 20000
     private static let deadlineSeconds: TimeInterval = 4.0
     private static let defaultMaxLines = 400
     private static let maxDepth = 80
@@ -162,6 +166,7 @@ public enum Snapshot {
             captured = woken
         }
         let state = captured.state
+        forgetQuitApps()
         states[pid] = state
         latestPID = pid
 
@@ -190,6 +195,18 @@ public enum Snapshot {
         }
         let body = state.lines.map(\.text).joined(separator: "\n")
         return Output(text: header + "\n" + body + suffix(allNotes), isError: false)
+    }
+
+    /// Drop what is stored for apps that have quit. Each app keeps up to
+    /// `maxKnownElements` element references, and a restarted app comes back
+    /// under a new pid, so without this every app ever looked at stays stored.
+    private static func forgetQuitApps() {
+        for pid in states.keys where kill(pid, 0) != 0 && errno != EPERM {
+            states[pid] = nil
+            webContentRequested.remove(pid)
+            accessibilityRequested.remove(pid)
+            if latestPID == pid { latestPID = nil }
+        }
     }
 
     // MARK: - Full view (simple profile)
@@ -1041,6 +1058,9 @@ public enum Snapshot {
         if state.known.count > maxKnownElements {
             state.known.removeAll(keepingCapacity: true)
             state.lastFrame.removeAll(keepingCapacity: true)
+        }
+        if state.numbers.count > maxKnownFingerprints {
+            state.numbers.removeAll(keepingCapacity: true)
         }
         for (item, number) in zip(walk.pending, assigned) {
             guard let number else { continue }
