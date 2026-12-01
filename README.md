@@ -107,6 +107,11 @@ Changes:
 - A step is `click`, `type` (with `into`), `key`, `scroll` or `wait`. Steps run in order and stop at the first failure; the answer says which step failed and that the rest were not run.
 - A target is an id when written with its `e` (`e7`). Anything else is a name, looked up on the screen as it is at that step, so a step can name something an earlier step made appear. The step waits up to 1.5 s for that name to show up.
 - Every step goes through the same checks as a single call: app policy, never-press list, one receipt each.
+- Every step is checked before the first one runs. A step that names two actions, has a field that doesn't belong to it, scrolls a direction that doesn't exist or presses a key that doesn't exist is refused with its position, and nothing runs.
+- `dry_run:true` answers with the plan and any ids that aren't in the latest snapshot, and does nothing. Typed text is not echoed.
+- `on_error:"continue"` keeps going after a failed step (default `"stop"`). `timeout_seconds` (1 to 120, default 60) limits the whole call. It is checked before each step, so a step that has started is finished.
+
+`pc_snapshot` takes three options for a smaller answer: `compact:true` (only lines with an id, flat), `roles:"button,textfield"` and `contains:"submit"`. Ids are the same as in the full view.
 
 ### What an id means
 

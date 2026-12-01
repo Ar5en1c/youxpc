@@ -63,7 +63,8 @@ All logging goes through `Log` (writes to stderr).
 | `Sources/YouxPC/Terminal/TerminalSessions.swift` | pc_terminal: approved commands in Terminal.app, foreground-job checks, optional sandbox |
 | `Sources/YouxPC/Input/TargetedKeyboard.swift` | All keystrokes: posted to one pid (cannot land in another app). Cmd/Option chords excluded |
 | `Sources/YouxPC/Common/Receipts.swift` | JSON-lines record of every tool call and server start/stop; read with `youxpc receipts` |
-| `Sources/YouxPC/MCP/ActionSequence.swift` | `pc_do`: several actions in one call; waits for named targets; one receipt per step |
+| `Sources/YouxPC/MCP/ActionSequence.swift` | `pc_do`: several actions in one call; waits for named targets; one receipt per step. Steps are validated before any runs; `dry_run`, `on_error`, `timeout_seconds`; `run` takes an injectable `Executor` so stop/continue/timeout are unit tested without AX |
+| `Sources/YouxPC/Perception/SnapshotFilter.swift` | `pc_snapshot` `compact`, `roles`, `contains`: trims the finished snapshot text, never changes ids |
 | `Sources/YouxPC/MCP/SimpleProfile.swift` | `YOUXPC_TOOLS=simple`: six tools, full screen listing after every action |
 | `Sources/CLI/ReceiptsCommand.swift` | `youxpc receipts` |
 | `Sources/YouxPC/Common/PressGuard.swift` | `YOUXPC_NEVER_PRESS`: whole-word match on control names, checked in click, long-press and Return/Space |

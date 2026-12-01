@@ -73,8 +73,10 @@ public enum MCPDispatch {
                 forceFull: bool(args, "full") ?? false,
                 maxLines: int(args, "max_lines")
             )
+            // compact / roles / contains trim the finished text; ids are untouched.
+            let shown = output.isError ? output.text : SnapshotFilter(arguments: args).apply(to: output.text)
             response = [
-                "content": [["type": "text", "text": output.text] as [String: Any]],
+                "content": [["type": "text", "text": shown] as [String: Any]],
                 "isError": output.isError,
             ]
         } else if toolName == ActionSequence.toolName {

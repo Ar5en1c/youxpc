@@ -48,6 +48,16 @@ the first failure. The answer lists each step's outcome and the net change;
 read the change before saying the task is done. For keys and items labelled
 with a digit or one character, use the name (`"7"`), not the id.
 
+`pc_do` checks every step before it runs the first, so a typo in step 6 is
+refused up front instead of after steps 1 to 5 have acted. Add `dry_run:true`
+to see the plan without doing anything. `on_error:"continue"` keeps going
+after a failed step; use it only for optional steps such as dismissing a
+banner. `timeout_seconds` (default 60) limits the whole call.
+
+When you only need to know what to click or type into next, ask for a smaller
+snapshot: `pc_snapshot compact:true`, or `roles:"button,textfield"`, or
+`contains:"submit"`. The ids are the same as in the full list.
+
 Use `pc_find`, `pc_read` and screenshots only when the snapshot does not
 show what you need.
 

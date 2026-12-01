@@ -121,6 +121,9 @@ public enum MCPTools {
                 "app": prop("string", "App to snapshot. If omitted, the frontmost app."),
                 "full": prop("boolean", "Return the whole list instead of changes since the last snapshot (default: false)."),
                 "max_lines": prop("integer", "Line limit (default: 400)."),
+                "compact": prop("boolean", "Only lines that have an id, flat, without headings or static text. Use it when all you need is what to click or type into next (default: false)."),
+                "roles": prop("string", "Comma separated roles to keep, for example \"button,textfield\". Only lines with an id and one of these roles."),
+                "contains": prop("string", "Only lines that contain this text, ignoring case. Can also match static text such as a result label."),
             ]
         ),
         tool(
