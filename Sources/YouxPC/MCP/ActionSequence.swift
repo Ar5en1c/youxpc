@@ -27,8 +27,8 @@
 // Added in v2 (all optional, a call that worked before works the same):
 //
 // - Every step is checked before anything runs. A step that names two
-//   actions, carries a field that does not belong to it, scrolls sideways
-//   into nothing, or presses a key that does not exist is refused up front
+//   actions, carries a field that does not belong to it, scrolls in an
+//   unknown direction, or presses a key that does not exist is refused up front
 //   with its position, so a typo in step 6 no longer shows up after steps 1
 //   to 5 have already acted.
 // - dry_run:true answers with the plan and any ids that are not in the
@@ -87,7 +87,7 @@ public enum ActionSequence {
                                 "description": "With type: the field's id or name; its content is replaced. Leave out to type at the keyboard focus.",
                             ],
                             "key": ["type": "string", "description": "Key or shortcut: return, tab, escape, down, cmd+a."],
-                            "scroll": ["type": "string", "description": "up or down."],
+                            "scroll": ["type": "string", "description": "up, down, left, or right."],
                             "wait": ["type": "number", "description": "Seconds to pause, at most 5. Rarely needed."],
                         ] as [String: Any],
                     ] as [String: Any],
@@ -220,7 +220,11 @@ public enum ActionSequence {
         let parts = keyParts(combo)
         guard let key = parts.last, !key.isEmpty else { return false }
         guard parts.dropLast().allSatisfy({ modifierNames.contains($0) }) else { return false }
-        if key.count == 1 { return true }
+        if key.count == 1 { return key.unicodeScalars.allSatisfy(\.isASCII) }
+        if parts.count > 1 {
+            // Hotkeys dispatch to Actions.hotkey -> SpecialKey(rawValue:), not mapSpecialKey aliases.
+            return SpecialKey(rawValue: key) != nil
+        }
         return Actions.mapSpecialKey(key) != nil || SpecialKey(rawValue: key) != nil
     }
 

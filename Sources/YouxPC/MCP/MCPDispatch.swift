@@ -68,13 +68,16 @@ public enum MCPDispatch {
             )
         } else if toolName == "pc_snapshot" {
             // Plain text, not JSON: the format is the token saving.
+            // When any filter is active, force a full snapshot so unchanged elements
+            // (e.g., a Submit button already on screen) are still visible to the filter.
+            let filter = SnapshotFilter(arguments: args)
             let output = Snapshot.take(
                 appName: str(args, "app"),
-                forceFull: bool(args, "full") ?? false,
+                forceFull: (bool(args, "full") ?? false) || filter.isActive,
                 maxLines: int(args, "max_lines")
             )
             // compact / roles / contains trim the finished text; ids are untouched.
-            let shown = output.isError ? output.text : SnapshotFilter(arguments: args).apply(to: output.text)
+            let shown = output.isError ? output.text : filter.apply(to: output.text)
             response = [
                 "content": [["type": "text", "text": shown] as [String: Any]],
                 "isError": output.isError,

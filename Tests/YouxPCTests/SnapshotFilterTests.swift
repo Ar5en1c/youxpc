@@ -132,4 +132,13 @@ struct SnapshotFilterTests {
         #expect(SnapshotFilter.read("+ [e3] button \"x\"").mark == "+")
         #expect(SnapshotFilter.read("- list item").role == nil)
     }
+
+    @Test("Active filter flag accurately triggers full snapshots in dispatch")
+    func activeFilterDetection() {
+        #expect(!SnapshotFilter(arguments: [:]).isActive)
+        #expect(!SnapshotFilter(arguments: ["full": true]).isActive)
+        #expect(SnapshotFilter(arguments: ["compact": true]).isActive)
+        #expect(SnapshotFilter(arguments: ["roles": "button"]).isActive)
+        #expect(SnapshotFilter(arguments: ["contains": "Submit"]).isActive)
+    }
 }

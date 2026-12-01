@@ -304,6 +304,20 @@ struct ActionSequenceRunTests {
         #expect(outcome.succeeded == 5)
     }
 
+    @Test("Hotkey validation rejects aliases that performHotkey cannot dispatch")
+    func hotkeyValidationMatchesDriver() {
+        // Bare keys support mapSpecialKey aliases (backspace, esc)
+        #expect(ActionSequence.isValidKey("backspace"))
+        #expect(ActionSequence.isValidKey("esc"))
+        // Hotkeys only support SpecialKey rawValues (delete, escape) and ASCII characters
+        #expect(ActionSequence.isValidKey("cmd+delete"))
+        #expect(ActionSequence.isValidKey("cmd+escape"))
+        #expect(ActionSequence.isValidKey("cmd+a"))
+        #expect(!ActionSequence.isValidKey("cmd+backspace"))
+        #expect(!ActionSequence.isValidKey("cmd+esc"))
+        #expect(!ActionSequence.isValidKey("cmd+é"))
+    }
+
     @Test("A name that matched nothing gets the hint, and a bare number a note about ids")
     func failureHints() {
         let script = Script(fail: [1])
